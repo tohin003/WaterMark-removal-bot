@@ -1,0 +1,11 @@
+# Runtime dependencies for remove_watermark.py
+# Pinned to the versions this project was developed/tested against.
+# Install with:  pip install -r requirements.txt
+
+numpy==1.26.4
+Pillow==9.5.0
+requests==2.32.5
+opencv-python==4.11.0.86
+
+# Only needed for the optional "gpt" / "hybrid" engines:
+openai==2.26.0

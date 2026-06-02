@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watermark Coordinate Picker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #13131a;
+            --surface2: #1c1c28;
+            --border: #2a2a3d;
+            --accent: #6c5ce7;
+            --accent-glow: rgba(108, 92, 231, 0.3);
+            --text: #e8e8f0;
+            --text-dim: #888899;
+            --success: #00d2a0;
+            --danger: #ff6b6b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Subtle animated gradient background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at 20% 50%, rgba(108, 92, 231, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(0, 210, 160, 0.05) 0%, transparent 50%);
+            z-index: 0;
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6c5ce7, #00d2a0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .header p {
+            color: var(--text-dim);
+            font-size: 14px;
+            font-weight: 300;
+        }
+
+        /* Drop Zone */
+        .dropzone {
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            padding: 50px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--surface);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dropzone:hover,
+        .dropzone.dragover {
+            border-color: var(--accent);
+            background: rgba(108, 92, 231, 0.05);
+            box-shadow: 0 0 30px var(--accent-glow);
+        }
+
+        .dropzone.hidden {
+            display: none;
+        }
+
+        .dropzone-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.7;
+        }
+
+        .dropzone-text {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .dropzone-sub {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        /* Canvas Area */
+        .canvas-wrapper {
+            display: none;
+            background: var(--surface);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .canvas-wrapper.active {
+            display: block;
+        }
+
+        .canvas-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface2);
+        }
+
+        .canvas-toolbar .filename {
+            font-size: 13px;
+            color: var(--text-dim);
+            font-weight: 400;
+        }
+
+        .canvas-toolbar .dimensions {
+            font-size: 12px;
+            color: var(--text-dim);
+            background: var(--surface);
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .canvas-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            background: #0d0d14;
+            min-height: 200px;
+        }
+
+        .canvas-container canvas {
+            max-width: 100%;
+            max-height: 70vh;
+            cursor: crosshair;
+            border-radius: 4px;
+        }
+
+        /* Coordinates Output */
+        .output-panel {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .output-panel.active {
+            display: block;
+        }
+
+        .coord-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .coord-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .coord-card-header h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--success);
+        }
+
+        .coord-display {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .coord-item {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 16px;
+            flex: 1;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .coord-item label {
+            display: block;
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .coord-item span {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .copy-box {
+            display: flex;
+            gap: 8px;
+        }
+
+        .copy-input {
+            flex: 1;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: var(--text);
+            font-family: 'SF Mono', 'Fira Code', monospace;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .copy-input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-accent:hover {
+            background: #5b4bd5;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
+
+        .btn-accent:active {
+            transform: scale(0.97);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--text-dim);
+            color: var(--text);
+        }
+
+        .actions-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 14px;
+            justify-content: flex-end;
+        }
+
+        /* Instructions */
+        .instructions {
+            margin-top: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 20px;
+        }
+
+        .instructions h4 {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+            list-style: decimal;
+        }
+
+        .instructions li {
+            font-size: 13px;
+            color: var(--text-dim);
+            line-height: 1.7;
+        }
+
+        .instructions code {
+            background: var(--surface2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            color: var(--accent);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--success);
+            color: #0a0a0f;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app">
+        <div class="header">
+            <h1>✨ Watermark Coordinate Picker</h1>
+            <p>Upload an image. Draw over the watermark. Copy the coordinates to your terminal.</p>
+        </div>
+
+        <!-- Drop Zone -->
+        <div class="dropzone" id="dropzone">
+            <div class="dropzone-icon">📁</div>
+            <div class="dropzone-text">Drop your image here or click to upload</div>
+            <div class="dropzone-sub">Supports PNG, JPG, WEBP — any size</div>
+            <input type="file" id="fileInput" accept="image/*" style="display:none">
+        </div>
+
+        <!-- Canvas Area -->
+        <div class="canvas-wrapper" id="canvasWrapper">
+            <div class="canvas-toolbar">
+                <span class="filename" id="fileName">image.png</span>
+                <span class="dimensions" id="dimensions">2048 × 2048</span>
+            </div>
+            <div class="canvas-container">
+                <canvas id="canvas"></canvas>
+            </div>
+        </div>
+
+        <!-- Coordinates Output -->
+        <div class="output-panel" id="outputPanel">
+            <div class="coord-card">
+                <div class="coord-card-header">
+                    <h3>📐 Selected Coordinates</h3>
+                </div>
+                <div class="coord-display">
+                    <div class="coord-item"><label>X</label><span id="coordX">0</span></div>
+                    <div class="coord-item"><label>Y</label><span id="coordY">0</span></div>
+                    <div class="coord-item"><label>Width</label><span id="coordW">0</span></div>
+                    <div class="coord-item"><label>Height</label><span id="coordH">0</span></div>
+                </div>
+                <div class="copy-box">
+                    <input class="copy-input" id="coordString" readonly value="">
+                    <button class="btn btn-accent" onclick="copyCoords()">📋 Copy</button>
+                </div>
+                <p style="margin-top:10px;font-size:13px;opacity:0.8;">
+                    Copy format includes the source image size: <code>x,y,w,h,img_w,img_h</code>
+                </p>
+                <div class="actions-row">
+                    <button class="btn btn-outline" onclick="resetSelection()">↺ Redraw</button>
+                    <button class="btn btn-outline" onclick="loadNewImage()">📁 New Image</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="instructions">
+            <h4>How to use</h4>
+            <ol>
+                <li>Upload an image from your folder above.</li>
+                <li>Click and drag a rectangle tightly around the watermark.</li>
+                <li>The exact pixel coordinates and source image size will appear below. Click <strong>Copy</strong>.</li>
+                <li>Go to your terminal and paste when the script asks for coordinates.</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">✅ Coordinates copied!</div>
+
+    <script>
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const outputPanel = document.getElementById('outputPanel');
+
+        let img = null;
+        let origWidth = 0, origHeight = 0;
+        let displayScale = 1;
+        let isDrawing = false;
+        let startX = 0, startY = 0;
+        let rectX = 0, rectY = 0, rectW = 0, rectH = 0;
+
+        // Drag and drop
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+        function handleFile(file) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                img = new Image();
+                img.onload = () => {
+                    origWidth = img.naturalWidth;
+                    origHeight = img.naturalHeight;
+
+                    // Fit canvas to viewport
+                    const maxW = Math.min(1060, window.innerWidth - 70);
+                    const maxH = window.innerHeight * 0.65;
+                    displayScale = Math.min(maxW / origWidth, maxH / origHeight, 1);
+
+                    canvas.width = origWidth * displayScale;
+                    canvas.height = origHeight * displayScale;
+                    drawImage();
+
+                    document.getElementById('fileName').textContent = file.name;
+                    document.getElementById('dimensions').textContent = `${origWidth} × ${origHeight}`;
+
+                    dropzone.classList.add('hidden');
+                    canvasWrapper.classList.add('active');
+                    outputPanel.classList.remove('active');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function drawImage() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        }
+
+        function drawSelection() {
+            drawImage();
+            ctx.strokeStyle = '#6c5ce7';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.strokeRect(rectX, rectY, rectW, rectH);
+            ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(108, 92, 231, 0.15)';
+            ctx.fillRect(rectX, rectY, rectW, rectH);
+        }
+
+        // Drawing events
+        canvas.addEventListener('mousedown', e => {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            startX = e.clientX - rect.left;
+            startY = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener('mousemove', e => {
+            if (!isDrawing) return;
+            const rect = canvas.getBoundingClientRect();
+            const curX = e.clientX - rect.left;
+            const curY = e.clientY - rect.top;
+            rectX = Math.min(startX, curX);
+            rectY = Math.min(startY, curY);
+            rectW = Math.abs(curX - startX);
+            rectH = Math.abs(curY - startY);
+            drawSelection();
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            if (!isDrawing) return;
+            isDrawing = false;
+            if (rectW < 3 || rectH < 3) return;
+
+            // Convert display coords to actual image coords
+            const realX = Math.round(rectX / displayScale);
+            const realY = Math.round(rectY / displayScale);
+            const realW = Math.round(rectW / displayScale);
+            const realH = Math.round(rectH / displayScale);
+
+            document.getElementById('coordX').textContent = realX;
+            document.getElementById('coordY').textContent = realY;
+            document.getElementById('coordW').textContent = realW;
+            document.getElementById('coordH').textContent = realH;
+            document.getElementById('coordString').value =
+                `${realX},${realY},${realW},${realH},${origWidth},${origHeight}`;
+
+            outputPanel.classList.add('active');
+        });
+
+        function copyCoords() {
+            const str = document.getElementById('coordString').value;
+            navigator.clipboard.writeText(str).then(() => {
+                const toast = document.getElementById('toast');
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2000);
+            });
+        }
+
+        function resetSelection() {
+            rectX = rectY = rectW = rectH = 0;
+            drawImage();
+            outputPanel.classList.remove('active');
+        }
+
+        function loadNewImage() {
+            dropzone.classList.remove('hidden');
+            canvasWrapper.classList.remove('active');
+            outputPanel.classList.remove('active');
+            fileInput.value = '';
+        }
+    </script>
+</body>
+
+</html>
